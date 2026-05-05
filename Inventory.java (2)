@@ -1,0 +1,1189 @@
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+import java.util.*;
+public class Inventory {
+    static class Product {
+        String code;
+        String brand;
+        String name;
+        String type;
+        String gender;
+        String material;
+        double price;
+        String dateAdded;
+        String userAdded;
+        Map<String, Map<Integer, Integer>> colorSizeStock; // color -> size -> quantity
+
+        Product(String code, String brand, String name, String type, String gender, String material, double price, String user) {
+            this.code = code;
+            this.brand = brand;
+            this.name = name;
+            this.type = type;
+            this.gender = gender;
+            this.material = material;
+            this.price = price;
+            this.dateAdded = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"));
+            this.userAdded = user;
+            this.colorSizeStock = new HashMap<>();
+        }
+
+        void addVariant(String color, int size, int quantity) {
+            colorSizeStock.computeIfAbsent(color, k -> new HashMap<>()).put(size, quantity);
+        }
+
+        int getTotalStock() {
+            return colorSizeStock.values().stream().mapToInt(sizeMap -> sizeMap.values().stream().mapToInt(Integer::intValue).sum()).sum();
+        }
+
+        boolean hasLowStock(int threshold) {
+            return colorSizeStock.values().stream().anyMatch(sizeMap -> sizeMap.values().stream().anyMatch(q -> q <= threshold));
+        }
+
+        void updateStock(String color, int size, int quantity) {
+            if (colorSizeStock.containsKey(color) && colorSizeStock.get(color).containsKey(size)) {
+                int current = colorSizeStock.get(color).get(size);
+                colorSizeStock.get(color).put(size, current + quantity);
+            }
+        }
+
+        boolean deductStock(String color, int size, int quantity) {
+            if (colorSizeStock.containsKey(color) && colorSizeStock.get(color).containsKey(size)) {
+                int current = colorSizeStock.get(color).get(size);
+                if (current >= quantity) {
+                    colorSizeStock.get(color).put(size, current - quantity);
+                    return true;
+                }
+            }
+            return false;
+        }
+    }
+
+    private static final ArrayList<Product> products = new ArrayList<>();
+    private static final ArrayList<String> stockInHistory = new ArrayList<>();
+    private static final ArrayList<String> stockOutHistory = new ArrayList<>();
+    private static final ArrayList<String> editHistory = new ArrayList<>();
+    private static final ArrayList<String> deleteHistory = new ArrayList<>();
+    private static final ArrayList<String> username = new ArrayList<>();
+    private static final ArrayList<String> password = new ArrayList<>();
+    private static final ArrayList<String> fullName = new ArrayList<>();
+    private static final ArrayList<String> user = new ArrayList<>();
+    private static final Scanner input = new Scanner(System.in);
+    private static String currentUser="";
+    public static void main(String[] args) {
+
+        while (true) {
+            System.out.println("\n======== Inventory Management System ========");
+    System.out.println("\n1. Log In Account");
+    System.out.println("2. Create Account");
+    System.out.println("3. Exit");
+    while (true) {
+    System.out.print("Enter your choice (1-3): ");
+    String inputStr = input.nextLine().trim();
+
+    // Check if empty (user just pressed Enter)
+    if (inputStr.isEmpty()) {
+        System.out.println("Please enter a value.");
+        continue; // ask again
+    }
+
+    // Check if number
+    try {
+        int choice = Integer.parseInt(inputStr);
+
+        if (choice == 1) {
+            logInAccount();
+            break;
+        } else if (choice == 2) {
+            createAccount();
+            break;
+        } else if (choice == 3) {
+            System.out.println("Exiting the system. Goodbye!");
+            return;
+        } else {
+            System.out.println("Invalid choice. Please enter 1, 2, or 3.");
+        }
+
+    } catch (NumberFormatException e) {
+        System.out.println("Invalid input. Please enter a number (1-3).");
+    }
+}
+    }
+    }
+
+    private static void logInAccount() {
+    boolean loggedIn = false;
+    int attempts = 3;
+
+    while (attempts > 0 && !loggedIn) {
+        System.out.println("\n======= Log In Account =======");
+
+        System.out.print("Enter your username: ");
+        String usernameInput = "";
+        while (usernameInput.trim().isEmpty()) {
+            usernameInput = input.nextLine();
+            if (usernameInput.trim().isEmpty()) {
+                System.out.print("Username cannot be empty. Please enter a value: ");
+            }
+        }
+        usernameInput = usernameInput.trim();
+
+        System.out.print("Enter your password: ");
+        String passwordInput = "";
+        while (passwordInput.trim().isEmpty()) {
+            passwordInput = input.nextLine();
+            if (passwordInput.trim().isEmpty()) {
+                System.out.print("Password cannot be empty. Please enter a value: ");
+            }
+        }
+        passwordInput = passwordInput.trim();
+
+        boolean found = false;
+
+        for (int i = 0; i < username.size(); i++) {
+            if (username.get(i).equals(usernameInput) &&
+                password.get(i).equals(passwordInput)) {
+                loggedIn = true;
+                found = true;
+                currentUser = fullName.get(i);
+                inventSys();
+                break;
+            }
+        }
+
+        if (!found) {
+            attempts--;
+            if (attempts > 0) {
+                System.out.println("Invalid username or password. \nAttempts left: " + attempts);
+            } else {
+                System.out.println("Incorrect Account! No more attempts.\n");
+                return;
+            }
+        }
+    }
+    }
+    private static void createAccount() {
+    System.out.println("\n======= Create Your Account =======");
+
+    String fullNameInput;
+
+while (true) {
+    System.out.print("Enter your full name: ");
+    fullNameInput = "";
+    while (fullNameInput.trim().isEmpty()) {
+        fullNameInput = input.nextLine();
+        if (fullNameInput.trim().isEmpty()) {
+            System.out.print("Full name cannot be empty. Please enter a value: ");
+        }
+    }
+    fullNameInput = fullNameInput.trim();
+
+    if (fullNameInput.matches("[a-zA-Z ]+")) {
+        break;
+    } else {
+        System.out.println("Invalid name. Please try again.");
+    }
+}
+
+    String usernameInput;
+
+    while (true) {
+        System.out.print("Enter your username: ");
+        usernameInput = "";
+        while (usernameInput.trim().isEmpty()) {
+            usernameInput = input.nextLine();
+            if (usernameInput.trim().isEmpty()) {
+                System.out.print("Username cannot be empty. Please enter a value: ");
+            }
+        }
+        usernameInput = usernameInput.trim();
+
+        boolean exists = false;
+
+        for (int i = 0; i < username.size(); i++) {
+            if (username.get(i).equalsIgnoreCase(usernameInput)) {
+                exists = true;
+                break;
+            }
+        }
+
+        if (exists) {
+            System.out.println("Username already exists! Please choose another one.");
+        } else {
+            break;
+        }
+    }
+   System.out.print("Enter your password: ");
+String passwordInput = input.nextLine();
+
+// Strong password validation loop
+while (true) {
+    if (passwordInput.length() < 8) {
+        System.out.println("Password must be at least 8 characters.");
+    } else if (!passwordInput.matches(".*[A-Z].*")) {
+        System.out.println("Password must contain at least 1 uppercase letter.");
+    } else if (!passwordInput.matches(".*[a-z].*")) {
+        System.out.println("Password must contain at least 1 lowercase letter.");
+    } else if (!passwordInput.matches(".*\\d.*")) {
+        System.out.println("Password must contain at least 1 digit.");
+    } else if (!passwordInput.matches(".*[!@#$%^&*].*")) {
+        System.out.println("Password must contain at least 1 special character (!@#$%^&*).");
+    } else {
+        break; // valid password
+    }
+    System.out.print("Enter your password again: ");
+    passwordInput = input.nextLine();
+}
+
+// Confirm password loop
+String confirmPassword;
+while (true) {
+    System.out.print("Confirm password: ");
+    confirmPassword = input.nextLine();
+
+    if (!confirmPassword.equals(passwordInput)) {
+        System.out.println("Passwords do not match! Try again.");
+    } else {
+        break; // ✅ passwords match
+    }
+}
+
+// Save account
+username.add(usernameInput);
+password.add(passwordInput);
+fullName.add(fullNameInput);
+
+System.out.println("Account created successfully!");
+
+    if (!passwordInput.equals(confirmPassword)) {
+    System.out.println("Password must be at least 8 characters.");
+    System.out.println("Passwords do not match!");
+    }
+    }
+    private static void inventSys(){
+        while (true) {
+            System.out.println("\n======== Inventory Management System ========");
+    System.out.println("Main Menu:");
+    System.out.println("1. Inventory Management");
+    System.out.println("2. Stock Operations");
+    System.out.println("3. Product Search & Filters");
+    System.out.println("4. Reports & Logs");
+    System.out.println("5. System / Account");
+    int choice = -1;
+    while (true) {
+        System.out.print("Enter your choice: ");
+        String inputStr = input.nextLine().trim();
+        if (inputStr.isEmpty()) {
+            System.out.println("Please enter a value.");
+            continue;
+        }
+        try {
+            choice = Integer.parseInt(inputStr);
+            break;
+        } catch (NumberFormatException e) {
+            System.out.println("Invalid input. Please enter a number.");
+        }
+    }
+
+    if (choice == 1) {
+        addInvent();
+    } else if (choice == 2) {
+        viewInvent();
+    } else if (choice == 3) {
+        stockInvent();
+    } else if (choice == 4) {
+        listOfStockIn();
+    } else if (choice == 5) {
+        stockOutInvent();
+    } else if (choice == 6) {
+        listOfStockOut();
+    } else if (choice == 7) {
+        searchProducts();
+    } else if (choice == 8) {
+        editProduct();
+    } else if (choice == 9) {
+        deleteProduct();
+    } else if (choice == 10) {
+        lowStockAlerts();
+    } else if (choice == 11) {
+        filterProducts();
+    } else if (choice == 12) {
+        reportsSummary();
+    } else if (choice == 13) {
+        listOfEditedProduct();
+    } else if (choice == 14) {
+        listOfDeletedProduct();
+    } else if (choice == 15) {
+        System.out.println("Back to Log in Account!");
+        main(null);
+        return;
+    } else {
+        System.out.println("Invalid choice. Please enter 1 to 15.");
+    }
+    }
+    }
+    private static void addInvent() {
+    System.out.println("\n======= Add Inventory =======");
+    System.out.println("Current User: Hi! MR." + currentUser);
+    while (true) {
+
+        System.out.print("\nEnter the Product Code: ");
+        String productCodeInput = "";
+        while (productCodeInput.trim().isEmpty()) {
+            productCodeInput = input.nextLine();
+            if (productCodeInput.trim().isEmpty()) {
+                System.out.print("Product Code cannot be empty. Please enter a value: ");
+            }
+        }
+        final String finalProductCode = productCodeInput.trim();
+
+        // Check if product code already exists
+        boolean exists = products.stream().anyMatch(p -> p.code.equals(finalProductCode));
+        if (exists) {
+            System.out.println("Product code already exists. Please use a different code.");
+            continue;
+        }
+
+        System.out.print("Enter the Brand Name of the item: ");
+        String brandNameInput = "";
+        while (brandNameInput.trim().isEmpty()) {
+            brandNameInput = input.nextLine();
+            if (brandNameInput.trim().isEmpty()) {
+                System.out.print("Brand Name cannot be empty. Please enter a value: ");
+            }
+        }
+        brandNameInput = brandNameInput.trim();
+
+        System.out.print("Enter the Item Name: ");
+        String itemNameInput = "";
+        while (itemNameInput.trim().isEmpty()) {
+            itemNameInput = input.nextLine();
+            if (itemNameInput.trim().isEmpty()) {
+                System.out.print("Item Name cannot be empty. Please enter a value: ");
+            }
+        }
+        itemNameInput = itemNameInput.trim();
+
+        System.out.print("Enter the Type of the item: ");
+        String typeInput = "";
+        while (typeInput.trim().isEmpty()) {
+            typeInput = input.nextLine();
+            if (typeInput.trim().isEmpty()) {
+                System.out.print("Type cannot be empty. Please enter a value: ");
+            }
+        }
+        typeInput = typeInput.trim();
+
+        String genderInput = "";
+        while (true) {
+            System.out.print("Enter Gender (M = Male, F = Female, U = Unisex): ");
+            genderInput = input.nextLine().toUpperCase();
+            if (genderInput.equals("M") || genderInput.equals("F") || genderInput.equals("U")) {
+                break;
+            } else {
+                System.out.println("Invalid input. Please enter M, F, or U.");
+            }
+        }
+
+        System.out.print("Enter Material: ");
+        String materialInput = "";
+        while (true) {
+            materialInput = "";
+            while (materialInput.trim().isEmpty()) {
+                materialInput = input.nextLine();
+                if (materialInput.trim().isEmpty()) {
+                    System.out.print("Material cannot be empty. Please enter a value: ");
+                }
+            }
+            materialInput = materialInput.trim();
+            if (materialInput.matches("[a-zA-Z\\s]+")) {
+                break;
+            } else {
+                System.out.print("Material must contain letters only. Please enter a valid material: ");
+            }
+        }
+
+        double priceInput;
+
+while (true) {
+    System.out.print("Enter Price: ");
+
+    
+    while (!input.hasNextDouble()) {
+        System.out.print("Invalid input. Please enter a valid price: ");
+        input.next();
+    }
+
+    priceInput = input.nextDouble();
+    input.nextLine();
+
+    
+    if (priceInput <= 0) {
+        System.out.println("Price must be greater than 0. Please try again.");
+    } else {
+        break;
+    }
+}
+
+        // Create product
+        Product product = new Product(finalProductCode, brandNameInput, itemNameInput, typeInput, genderInput, materialInput, priceInput, currentUser);
+
+        // Add variants
+        System.out.println("Enter variants colors: ");
+        boolean hasVariants = false;
+        
+            String colorInput = input.nextLine().trim();
+            if (colorInput.isEmpty()) {
+                System.out.print("Color cannot be empty. Please enter a value: ");
+                continue;
+            }
+            if (!colorInput.matches("[a-zA-Z\\s]+")) {
+                System.out.print("Color must contain letters only. Please enter a valid color: ");
+                continue;
+            }
+            // valid color, proceed to size
+            while (true) {
+                System.out.print("Enter Size (5-12): ");
+                while (!input.hasNextInt()) {
+                    System.out.print("Invalid input. Please enter a number size (5 to 12): ");
+                    input.next();
+                }
+                int sizeInput = input.nextInt();
+                input.nextLine();
+                if (sizeInput >= 5 && sizeInput <= 12) {
+                    System.out.print("Enter Quantity for this variant: ");
+                    while (!input.hasNextInt()) {
+                        System.out.print("Invalid input. Please enter a whole number: ");
+                        input.next();
+                    }
+                    int qty = input.nextInt();
+                    input.nextLine();
+                    if (qty > 0) {
+                        product.addVariant(colorInput, sizeInput, qty);
+                        hasVariants = true;
+                        break;
+                    } else {
+                        System.out.println("Quantity must be greater than 0.");
+                    }
+                } else {
+                    System.out.println("Invalid size. Please enter a number between 5 and 12.");
+                }
+            
+        }
+        
+        if (!hasVariants) {
+            System.out.println("No variants added. Product not saved.");
+            continue;
+        }
+
+        System.out.println("\n===== Confirm Details =====");
+        System.out.println("Current User:   " + currentUser);
+        System.out.println("Product Code: " + product.code);
+        System.out.println("Brand: " + product.brand);
+        System.out.println("Item: " + product.name);
+        System.out.println("Type: " + product.type);
+        System.out.println("Gender: " + product.gender);
+        System.out.println("Material: " + product.material);
+        System.out.println("Price: " + product.price);
+        System.out.println("Variants: " + product.colorSizeStock.size());
+        for (String color : product.colorSizeStock.keySet()) {
+            for (Map.Entry<Integer, Integer> entry : product.colorSizeStock.get(color).entrySet()) {
+                System.out.println("  Color: " + color + ",\nSize: " + entry.getKey() + ",\nQty: " + entry.getValue());
+            }
+        }
+        System.out.println("Total Stock: " + product.getTotalStock());
+        System.out.println("Date and Time: " + product.dateAdded);
+        System.out.print("\nThe Item is correct? (Y/N): ");
+        String confirm = input.nextLine().toUpperCase();
+
+            if (confirm.equals("Y")) {
+            products.add(product);
+            System.out.println("Item successfully added to inventory!");
+            break;
+        } else if (confirm.equals("N")){
+            System.out.println("Let's re-enter the details...\n");
+        } else {
+            System.out.println("Invalid input. Please enter Y or N.\n");
+        }
+    }
+    }
+    private static void viewInvent(){
+        System.out.println("\n======= View Inventory =======");
+        for(int i = 0; i < user.size(); i++){
+            System.out.println("User: "+user.get(i));
+        }
+        if (products.isEmpty()) {
+            System.out.println("No products in inventory.");
+            return;
+        }
+        for (Product p : products) {
+            for(int i = 0; i < user.size(); i++){
+            System.out.println("User: "+user.get(i));
+        }
+            System.out.println("\nProduct Code: " + p.code);
+            System.out.println("Brand: " + p.brand);
+            System.out.println("Item: " + p.name);
+            System.out.println("Type: " + p.type);
+            System.out.println("Gender: " + p.gender);
+            System.out.println("Material: " + p.material);
+            System.out.println("Price: " + p.price);
+            System.out.println("Variants:" + p.colorSizeStock.size());
+            for (String color : p.colorSizeStock.keySet()) {
+                for (Map.Entry<Integer, Integer> entry : p.colorSizeStock.get(color).entrySet()) {
+                    System.out.println("  Color: " + color + ",\nSize: " + entry.getKey() + ",\nQty: " + entry.getValue());
+                }
+            }
+            System.out.println("Total Stock: " + p.getTotalStock());
+            System.out.println("Date and Time: " + p.dateAdded + "\n");
+        }
+        while (true) {
+            System.out.print("\nDo you want to go back to the main menu? (Y/N): ");
+            String choice = input.nextLine().trim().toUpperCase();
+            if (choice.equals("Y")) {
+                inventSys();
+                break;
+            } else if (choice.equals("N")) {
+                System.out.println("You can continue viewing inventory.");
+            } else {
+                System.out.println("Invalid input. Please enter Y or N.");
+            }
+        }
+    }
+
+    private static void stockInvent(){
+    System.out.println("\n======= Stock In Inventory =======");
+    System.out.println("Current User: Hi! MR." + currentUser);
+    System.out.print("\nEnter the Product Code: ");
+    String productCodeInput = "";
+    while (productCodeInput.trim().isEmpty()) {
+        productCodeInput = input.nextLine();
+        if (productCodeInput.trim().isEmpty()) {
+            System.out.print("Product Code cannot be empty. Please enter a value: ");
+        }
+    }
+    productCodeInput = productCodeInput.trim();
+
+    Product product = null;
+    for (Product p : products) {
+        if (p.code.equals(productCodeInput)) {
+            product = p;
+            break;
+        }
+    }
+    if (product == null) {
+        System.out.println("Product not found.");
+        return;
+    }
+
+    // Display available colors
+    System.out.println("\nAvailable Colors:");
+    List<String> colors = new ArrayList<>(product.colorSizeStock.keySet());
+    for (int i = 0; i < colors.size(); i++) {
+        System.out.println((i + 1) + ") " + colors.get(i));
+    }
+
+    System.out.print("Select Color (by number): ");
+    int colorChoice = -1;
+    while (colorChoice < 1 || colorChoice > colors.size()) {
+        if (input.hasNextInt()) {
+            colorChoice = input.nextInt();
+            input.nextLine();
+            if (colorChoice < 1 || colorChoice > colors.size()) {
+                System.out.print("Invalid choice. Please enter a number between 1 and " + colors.size() + ": ");
+            }
+        } else {
+            System.out.print("Invalid input. Please enter a valid number: ");
+            input.next();
+        }
+    }
+    String colorInput = colors.get(colorChoice - 1);
+
+    // Display available sizes for selected color
+    System.out.println("\nAvailable Sizes for " + colorInput + ":");
+    List<Integer> sizes = new ArrayList<>(product.colorSizeStock.get(colorInput).keySet());
+    Collections.sort(sizes);
+    for (int i = 0; i < sizes.size(); i++) {
+        int size = sizes.get(i);
+        int stock = product.colorSizeStock.get(colorInput).get(size);
+        System.out.println((i + 1) + ") Size " + size + " (Current Stock: " + stock + ")");
+    }
+
+    System.out.print("Select Size (by number): ");
+    int sizeChoice = -1;
+    while (sizeChoice < 1 || sizeChoice > sizes.size()) {
+        if (input.hasNextInt()) {
+            sizeChoice = input.nextInt();
+            input.nextLine();
+            if (sizeChoice < 1 || sizeChoice > sizes.size()) {
+                System.out.print("Invalid choice. Please enter a number between 1 and " + sizes.size() + ": ");
+            }
+        } else {
+            System.out.print("Invalid input. Please enter a valid number: ");
+            input.next();
+        }
+    }
+    int sizeInput = sizes.get(sizeChoice - 1);
+
+    System.out.print("Enter Quantity to Stock In: ");
+    while (!input.hasNextInt()) {
+        System.out.print("Invalid input. Please enter a whole number: ");
+        input.next();
+    }
+    int qty = input.nextInt();
+    input.nextLine();
+    if (qty <= 0) {
+        System.out.println("Quantity must be greater than 0.");
+        return;
+    }
+
+    product.updateStock(colorInput, sizeInput, qty);
+    stockInHistory.add("Product Code: " + product.code + ", Brand: " + product.brand + ", Item: " + product.name + ", Color: " + colorInput + ", Size: " + sizeInput + ", Quantity Added: " + qty + ", Updated Stock: " + product.colorSizeStock.get(colorInput).get(sizeInput) + ", Date and Time: " + LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")));
+    user.add(currentUser);
+    System.out.println("Stock successfully added!");
+    }
+    private static void searchProducts() {
+        while (true) {
+            System.out.println("\n======= Search Products =======");
+            System.out.print("Enter Product Code: ");
+            String productCode = "";
+            while (productCode.trim().isEmpty()) {
+                productCode = input.nextLine();
+                if (productCode.trim().isEmpty()) {
+                    System.out.print("Product Code cannot be empty. Please enter a value: ");
+                }
+            }
+            productCode = productCode.trim();
+            
+            Product selectedProduct = null;
+            for (Product p : products) {
+                if (p.code.equals(productCode)) {
+                    selectedProduct = p;
+                    break;
+                }
+            }
+            
+            if (selectedProduct == null) {
+                System.out.println("Product code not found.");
+                System.out.print("Do you want to search again? (yes/no): ");
+                String searchAgain = input.nextLine().trim().toLowerCase();
+                if (!searchAgain.equals("yes") && !searchAgain.equals("y")) {
+                    return;
+                }
+                continue;
+            }
+            
+            // Select color
+            System.out.println("\nAvailable Colors:");
+            List<String> colors = new ArrayList<>(selectedProduct.colorSizeStock.keySet());
+            for (int i = 0; i < colors.size(); i++) {
+                System.out.println((i + 1) + ") " + colors.get(i));
+            }
+            
+            System.out.print("Select Color (by number): ");
+            int colorChoice = -1;
+            while (colorChoice < 1 || colorChoice > colors.size()) {
+                if (input.hasNextInt()) {
+                    colorChoice = input.nextInt();
+                    input.nextLine();
+                    if (colorChoice < 1 || colorChoice > colors.size()) {
+                        System.out.print("Invalid choice. Please enter a number between 1 and " + colors.size() + ": ");
+                    }
+                } else {
+                    System.out.print("Invalid input. Please enter a valid number: ");
+                    input.next();
+                }
+            }
+            String selectedColor = colors.get(colorChoice - 1);
+            
+            // Select size
+            System.out.println("\nAvailable Sizes for " + selectedColor + ":");
+            List<Integer> sizes = new ArrayList<>(selectedProduct.colorSizeStock.get(selectedColor).keySet());
+            Collections.sort(sizes);
+            for (int i = 0; i < sizes.size(); i++) {
+                int size = sizes.get(i);
+                int stock = selectedProduct.colorSizeStock.get(selectedColor).get(size);
+                System.out.println((i + 1) + ") Size " + size + " (Stock: " + stock + ")");
+            }
+            
+            System.out.print("Select Size (by number): ");
+            int sizeChoice = -1;
+            while (sizeChoice < 1 || sizeChoice > sizes.size()) {
+                if (input.hasNextInt()) {
+                    sizeChoice = input.nextInt();
+                    input.nextLine();
+                    if (sizeChoice < 1 || sizeChoice > sizes.size()) {
+                        System.out.print("Invalid choice. Please enter a number between 1 and " + sizes.size() + ": ");
+                    }
+                } else {
+                    System.out.print("Invalid input. Please enter a valid number: ");
+                    input.next();
+                }
+            }
+            int selectedSize = sizes.get(sizeChoice - 1);
+            
+            // Display product details
+            System.out.println("\n===== Product Details =====");
+            System.out.println("Product Code: " + selectedProduct.code);
+            System.out.println("Brand: " + selectedProduct.brand);
+            System.out.println("Item Name: " + selectedProduct.name);
+            System.out.println("Type: " + selectedProduct.type);
+            System.out.println("Gender: " + selectedProduct.gender);
+            System.out.println("Material: " + selectedProduct.material);
+            System.out.println("Price: $" + selectedProduct.price);
+            System.out.println("Color: " + selectedColor);
+            System.out.println("Size: " + selectedSize);
+            System.out.println("Stock: " + selectedProduct.colorSizeStock.get(selectedColor).get(selectedSize));
+            System.out.println("Date Added: " + selectedProduct.dateAdded);
+            System.out.println("Added By: " + selectedProduct.userAdded);
+            
+            System.out.print("\nDo you want to search again? (yes/no): ");
+            String searchAgain = input.nextLine().trim().toLowerCase();
+            if (!searchAgain.equals("yes") && !searchAgain.equals("y")) {
+                return;
+            }
+        }
+    }
+
+    private static void editProduct() {
+        System.out.println("\n======= Edit Product =======");
+        System.out.print("Enter Product Code to edit: ");
+        String code = "";
+        while (code.trim().isEmpty()) {
+            code = input.nextLine();
+            if (code.trim().isEmpty()) {
+                System.out.print("Product Code cannot be empty. Please enter a value: ");
+            }
+        }
+        code = code.trim();
+        Product product = null;
+        for (Product p : products) {
+            if (p.code.equals(code)) {
+                product = p;
+                break;
+            }
+        }
+        if (product == null) {
+            System.out.println("Product not found.");
+            return;
+        }
+        System.out.println("Current details:");
+        System.out.println("Brand: " + product.brand);
+        System.out.println("Name: " + product.name);
+        System.out.println("Type: " + product.type);
+        System.out.println("Gender: " + product.gender);
+        System.out.println("Material: " + product.material);
+        System.out.println("Price: " + product.price);
+        System.out.print("Enter new Brand (leave blank to keep): ");
+        String newBrand = input.nextLine();
+        if (!newBrand.isEmpty()) product.brand = newBrand;
+        System.out.print("Enter new Name (leave blank to keep): ");
+        String newName = input.nextLine();
+        if (!newName.isEmpty()) product.name = newName;
+        System.out.print("Enter new Type (leave blank to keep): ");
+        String newType = input.nextLine();
+        if (!newType.isEmpty()) product.type = newType;
+        System.out.print("Enter new Gender (M/F/U, leave blank to keep): ");
+        String newGender = input.nextLine().toUpperCase();
+        if (!newGender.isEmpty() && (newGender.equals("M") || newGender.equals("F") || newGender.equals("U"))) product.gender = newGender;
+        System.out.print("Enter new Material (leave blank to keep): ");
+        String newMaterial = input.nextLine();
+        if (!newMaterial.isEmpty()) product.material = newMaterial;
+        System.out.print("Enter new Price (leave blank to keep): ");
+        String newPriceStr = input.nextLine();
+        if (!newPriceStr.isEmpty()) {
+            try {
+                double newPrice = Double.parseDouble(newPriceStr);
+                if (newPrice > 0) product.price = newPrice;
+            } catch (NumberFormatException e) {
+                System.out.println("Invalid price.");
+            }
+        }
+        System.out.println("Product updated.");
+        editHistory.add("Product Code: " + product.code + ", Brand: " + product.brand + ", Name: " + product.name + ", Edited By: " + currentUser + ", Date and Time: " + LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")));
+    }
+
+    private static void deleteProduct() {
+        System.out.println("\n======= Delete Product =======");
+        System.out.print("Enter Product Code to delete: ");
+        String code = "";
+        while (code.trim().isEmpty()) {
+            code = input.nextLine();
+            if (code.trim().isEmpty()) {
+                System.out.print("Product Code cannot be empty. Please enter a value: ");
+            }
+        }
+        code = code.trim();
+        Product product = null;
+        int index = -1;
+        for (int i = 0; i < products.size(); i++) {
+            if (products.get(i).code.equals(code)) {
+                product = products.get(i);
+                index = i;
+                break;
+            }
+        }
+        if (product == null) {
+            System.out.println("Product not found.");
+            return;
+        }
+        System.out.println("Product: " + product.name + " (" + product.code + ")");
+        System.out.print("Confirm delete? (Y/N): ");
+        String confirm = input.nextLine().toUpperCase();
+        if (confirm.equals("Y")) {
+            products.remove(index);
+            System.out.println("Product deleted.");
+            deleteHistory.add("Product Code: " + product.code + ", Brand: " + product.brand + ", Name: " + product.name + ", Deleted By: " + currentUser + ", Date and Time: " + LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")));
+        }
+    }
+
+    private static void lowStockAlerts() {
+        System.out.println("\n======= Low Stock Alerts =======");
+        int threshold = 5;
+        boolean hasLowStock = false;
+        for (Product p : products) {
+            if (p.hasLowStock(threshold)) {
+                hasLowStock = true;
+                System.out.println("\n--- Low Stock Product ---");
+                System.out.println("Product Code: " + p.code);
+                System.out.println("Brand: " + p.brand);
+                System.out.println("Name: " + p.name);
+                System.out.println("Type: " + p.type);
+                System.out.println("Gender: " + p.gender);
+                System.out.println("Material: " + p.material);
+                System.out.println("Price: $" + p.price);
+                for (String color : p.colorSizeStock.keySet()) {
+                    for (Map.Entry<Integer, Integer> entry : p.colorSizeStock.get(color).entrySet()) {
+                        if (entry.getValue() <= threshold) {
+                            System.out.println("Color: " + color + ", Size: " + entry.getKey() + ", Stock: " + entry.getValue() + " (LOW STOCK)");
+                        }
+                    }
+                }
+                System.out.println("Date Added: " + p.dateAdded);
+            }
+        }
+        if (!hasLowStock) {
+            System.out.println("No items below 5 quantity.");
+        }
+        System.out.print("\nDo you want to go back to the inventory management system? (Y/N): ");
+        String choice = input.nextLine().trim().toUpperCase();
+        if (choice.equals("Y")) {
+            inventSys();
+        }
+    }
+
+    private static void filterProducts() {
+        System.out.println("\n======= Filter Products =======");
+        System.out.print("Enter brand to filter (leave blank for all): ");
+        String brandFilter = input.nextLine();
+        System.out.print("Enter category/type to filter (leave blank for all): ");
+        String typeFilter = input.nextLine();
+        for (Product p : products) {
+            if ((brandFilter.isEmpty() || p.brand.equalsIgnoreCase(brandFilter)) &&
+                (typeFilter.isEmpty() || p.type.equalsIgnoreCase(typeFilter))) {
+                System.out.println("Product Code: " + p.code + ", Brand: " + p.brand + ", Name: " + p.name + ", Type: " + p.type + ", Total Stock: " + p.getTotalStock());
+            }
+        }
+    }
+
+    private static void reportsSummary() {
+        System.out.println("===== INVENTORY REPORT =====");
+        
+        int totalProducts = products.size();
+        int totalStock = products.stream().mapToInt(Product::getTotalStock).sum();
+        
+        // Calculate Total Stock In
+        int totalStockIn = 0;
+        for (String record : stockInHistory) {
+            String[] parts = record.split(", ");
+            for (String part : parts) {
+                if (part.startsWith("Quantity Added: ")) {
+                    totalStockIn += Integer.parseInt(part.substring(16));
+                }
+            }
+        }
+        
+        // Calculate Total Stock Out and Sales
+        int totalStockOut = 0;
+        Map<String, Integer> sold = new HashMap<>();
+        double totalSales = 0;
+        for (String record : stockOutHistory) {
+            String[] parts = record.split(", ");
+            String code = "";
+            int qty = 0;
+            for (String part : parts) {
+                if (part.startsWith("Product Code: ")) code = part.substring(14);
+                if (part.startsWith("Quantity Removed: ")) qty = Integer.parseInt(part.substring(18));
+            }
+            sold.put(code, sold.getOrDefault(code, 0) + qty);
+            // Find product to get price
+            for (Product p : products) {
+                if (p.code.equals(code)) {
+                    totalSales += p.price * qty;
+                    break;
+                }
+            }
+            totalStockOut += qty;
+        }
+        
+        // Find Best Selling
+        String mostSold = "None";
+        int maxSold = 0;
+        for (Map.Entry<String, Integer> entry : sold.entrySet()) {
+            if (entry.getValue() > maxSold) {
+                maxSold = entry.getValue();
+                String code = entry.getKey();
+                for (Product p : products) {
+                    if (p.code.equals(code)) {
+                        mostSold = p.name + " (" + maxSold + " sold)";
+                        break;
+                    }
+                }
+            }
+        }
+        
+        System.out.println("Total Products: " + totalProducts);
+        System.out.println("Total Stock: " + totalStock);
+        System.out.println("Total Stock In: " + totalStockIn);
+        System.out.println("Total Stock Out: " + totalStockOut);
+        System.out.println("Best Selling: " + mostSold);
+        System.out.println("Total Sales: ₱" + String.format("%.2f", totalSales));
+    }
+    private static void listOfStockIn() {
+        System.out.println("\n=====History List Of Stock In Item=====");
+        for(int i = 0; i < user.size(); i++){
+            System.out.println("User: "+user.get(i));
+        }
+        if (stockInHistory.isEmpty()){
+            System.out.println("No Stock in Records!");
+            return;
+        }
+        for (String record : stockInHistory) {
+            System.out.println(record);
+        }
+        while (true) {
+            System.out.print("\nDo you want to go back to the main menu? (Y/N): ");
+            String choice = input.nextLine().trim().toUpperCase();
+            if (choice.equals("Y")) {
+                inventSys();
+                break;
+            } else if (choice.equals("N")) {
+                System.out.println("You can continue viewing inventory or exit from the main menu.");
+                listOfStockIn();
+            } else {
+                System.out.println("Invalid input. Please enter Y or N.");
+            }
+        }
+    }
+    private static void stockOutInvent(){
+        System.out.println("\n======= Stock Out Inventory =======");
+        System.out.println("Current User: Hi! MR." + currentUser);
+    System.out.print("\nEnter the Product Code: ");
+    String productCodeInput = "";
+    while (productCodeInput.trim().isEmpty()) {
+        productCodeInput = input.nextLine();
+        if (productCodeInput.trim().isEmpty()) {
+            System.out.print("Product Code cannot be empty. Please enter a value: ");
+        }
+    }
+    productCodeInput = productCodeInput.trim();
+
+    Product product = null;
+    for (Product p : products) {
+        if (p.code.equals(productCodeInput)) {
+            product = p;
+            break;
+        }
+    }
+    if (product == null) {
+        System.out.println("Product not found.");
+        return;
+    }
+
+    // Display available colors
+    System.out.println("\nAvailable Colors:");
+    List<String> colors = new ArrayList<>(product.colorSizeStock.keySet());
+    for (int i = 0; i < colors.size(); i++) {
+        System.out.println((i + 1) + ") " + colors.get(i));
+    }
+
+    System.out.print("Select Color (by number): ");
+    int colorChoice = -1;
+    while (colorChoice < 1 || colorChoice > colors.size()) {
+        if (input.hasNextInt()) {
+            colorChoice = input.nextInt();
+            input.nextLine();
+            if (colorChoice < 1 || colorChoice > colors.size()) {
+                System.out.print("Invalid choice. Please enter a number between 1 and " + colors.size() + ": ");
+            }
+        } else {
+            System.out.print("Invalid input. Please enter a valid number: ");
+            input.next();
+        }
+    }
+    String colorInput = colors.get(colorChoice - 1);
+
+    // Display available sizes for selected color
+    System.out.println("\nAvailable Sizes for " + colorInput + ":");
+    List<Integer> sizes = new ArrayList<>(product.colorSizeStock.get(colorInput).keySet());
+    Collections.sort(sizes);
+    for (int i = 0; i < sizes.size(); i++) {
+        int size = sizes.get(i);
+        int stock = product.colorSizeStock.get(colorInput).get(size);
+        System.out.println((i + 1) + ") Size " + size + " (Current Stock: " + stock + ")");
+    }
+
+    System.out.print("Select Size (by number): ");
+    int sizeChoice = -1;
+    while (sizeChoice < 1 || sizeChoice > sizes.size()) {
+        if (input.hasNextInt()) {
+            sizeChoice = input.nextInt();
+            input.nextLine();
+            if (sizeChoice < 1 || sizeChoice > sizes.size()) {
+                System.out.print("Invalid choice. Please enter a number between 1 and " + sizes.size() + ": ");
+            }
+        } else {
+            System.out.print("Invalid input. Please enter a valid number: ");
+            input.next();
+        }
+    }
+    int sizeInput = sizes.get(sizeChoice - 1);
+
+    System.out.print("Enter Quantity to Stock Out: ");
+    while (!input.hasNextInt()) {
+        System.out.print("Invalid input. Please enter a whole number: ");
+        input.next();
+    }
+    int qty = input.nextInt();
+    input.nextLine();
+    if (qty <= 0) {
+        System.out.println("Quantity must be greater than 0.");
+        return;
+    }
+
+    if (product.deductStock(colorInput, sizeInput, qty)) {
+        System.out.println("Stock successfully deducted!");
+        stockOutHistory.add("Product Code: " + product.code + ", Brand: " + product.brand + ", Item: " + product.name + ", Color: " + colorInput + ", Size: " + sizeInput + ", Quantity Removed: " + qty + ", Remaining Stock: " + product.colorSizeStock.get(colorInput).get(sizeInput) + ", Date and Time: " + LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")));
+        user.add(currentUser);
+    } else {
+        System.out.println("Not enough stock available!");
+    }
+    }
+    private static void listOfStockOut(){
+        System.out.println("\n=====History List Of Pulled Out Item=====");
+        for(int i = 0; i < user.size(); i++){
+            System.out.println("User: "+user.get(i));
+        }
+        if (stockOutHistory.isEmpty()){
+            System.out.println("No Stock out Records!");
+            return;
+        }
+        for (String record : stockOutHistory) {
+            System.out.println(record);
+        }
+        while (true) {
+            System.out.print("\nDo you want to go back to the main menu? (Y/N): ");
+            String choice = input.nextLine().trim().toUpperCase();
+
+            if (choice.equals("Y")) {
+                inventSys();
+                break;
+            } else if (choice.equals("N")) {
+                System.out.println("You can continue viewing inventory or exit from the main menu.");
+                listOfStockOut();
+            } else {
+                System.out.println("Invalid input. Please enter Y or N.");
+            }
+        }
+    }
+    private static void listOfEditedProduct() {
+        System.out.println("\n=====History List Of Edited Products=====");
+        for(int i = 0; i < user.size(); i++){
+            System.out.println("User: "+user.get(i));
+        }
+        if (editHistory.isEmpty()){
+            System.out.println("No Edit Records!");
+            return;
+        }
+        for (String record : editHistory) {
+            System.out.println(record);
+        }
+        while (true) {
+            System.out.print("\nDo you want to go back to the main menu? (Y/N): ");
+            String choice = input.nextLine().trim().toUpperCase();
+            if (choice.equals("Y")) {
+                inventSys();
+                break;
+            } else if (choice.equals("N")) {
+                System.out.println("You can continue viewing history or exit from the main menu.");
+                listOfEditedProduct();
+            } else {
+                System.out.println("Invalid input. Please enter Y or N.");
+            }
+        }
+    }
+    private static void listOfDeletedProduct() {
+        System.out.println("\n=====History List Of Deleted Products=====");
+        for(int i = 0; i < user.size(); i++){
+            System.out.println("User: "+user.get(i));
+        }
+        if (deleteHistory.isEmpty()){
+            System.out.println("No Delete Records!");
+            return;
+        }
+        for (String record : deleteHistory) {
+            System.out.println(record);
+        }
+        while (true) {
+            System.out.print("\nDo you want to go back to the main menu? (Y/N): ");
+            String choice = input.nextLine().trim().toUpperCase();
+            if (choice.equals("Y")) {
+                inventSys();
+                break;
+            } else if (choice.equals("N")) {
+                System.out.println("You can continue viewing history or exit from the main menu.");
+                listOfDeletedProduct();
+            } else {
+                System.out.println("Invalid input. Please enter Y or N.");
+            }
+        }
+    }
+    }    private static void reportsLogsMenu() {  
+        while (true) {  
+            System.out.println("\n--- Reports & Logs ---");  
+            System.out.println("1. Reports Summary");  
+            System.out.println("2. List of Stock In");  
+            System.out.println("3. List of Stock Out");  
+            System.out.println("4. List of Edited Product");  
+            System.out.println("5. List of Deleted Product");  
+            System.out.println("6. Back to Main Menu");  
+            int choice = -1;  
+            while (true) {  
+                System.out.print("Enter your choice: ");  
+                String inputStr = input.nextLine().trim();  
+                if (inputStr.isEmpty()) {  
+                    System.out.println("Please enter a value.");  
+                    continue;  
+                }  
+                try {  
+                    choice = Integer.parseInt(inputStr);  
+                    break;  
+                } catch (NumberFormatException e) {  
+                    System.out.println("Invalid input. Please enter a number.");  
+                }  
+            }  
+            if (choice == 1) {  
+                reportsSummary();  
+            } else if (choice == 2) {  
+                listOfStockIn();  
+            } else if (choice == 3) {  
+                listOfStockOut();  
+            } else if (choice == 4) {  
+                listOfEditedProduct();  
+            } else if (choice == 5) {  
+                listOfDeletedProduct();  
+            } else if (choice == 6) {  
+                return;  
+            } else {  
+                System.out.println("Invalid choice. Please enter 1 to 6.");  
+            }  
+        }  
+    } 
